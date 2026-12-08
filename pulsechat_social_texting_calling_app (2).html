@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseChat — Real-Time Messaging, GIFs & Calls</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbar for smooth messaging aesthetics */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      70% { transform: scale(1.35); opacity: 0; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .animate-pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes typingBounce {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-4px); }
+    }
+    .typing-dot:nth-child(1) { animation: typingBounce 1.2s infinite 0s; }
+    .typing-dot:nth-child(2) { animation: typingBounce 1.2s infinite 0.2s; }
+    .typing-dot:nth-child(3) { animation: typingBounce 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white overflow-hidden">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- AUTHENTICATION VIEW (SIGN IN / SIGN UP / GUEST DEMO)                  -->
+  <!-- ===================================================================== -->
+  <div id="auth-view" class="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-slate-100 to-purple-50 dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 overflow-y-auto">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 transition-all">
+      <!-- Brand Header -->
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+            <i class="fa-solid fa-bolt text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">PulseChat</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Connect, text, GIF &amp; call</p>
+          </div>
+        </div>
+        <button id="auth-theme-toggle" type="button" aria-label="Toggle theme" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <i class="fa-solid fa-moon dark:hidden"></i>
+          <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+        </button>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 mb-6">
+        <button id="tab-signup" type="button" class="py-2 text-sm font-semibold rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition">
+          Create Account
+        </button>
+        <button id="tab-login" type="button" class="py-2 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+          Sign In
+        </button>
+      </div>
+
+      <!-- Auth Form -->
+      <form id="auth-form" class="space-y-4">
+        <!-- Sign Up Only Fields -->
+        <div id="signup-fields" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Display Name</label>
+              <input id="auth-display-name" type="text" placeholder="Alex Rivera" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">@Username</label>
+              <input id="auth-username" type="text" placeholder="alex_r" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Avatar Picker -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Choose Your Avatar</label>
+            <div id="auth-avatar-picker" class="flex items-center justify-between gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email Address</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <button id="auth-submit-btn" type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+          <span>Create Account &amp; Start Chatting</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+
+      <!-- Divider -->
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center">
+          <div class="w-full border-t border-slate-200 dark:border-slate-800"></div>
+        </div>
+        <div class="relative flex justify-center text-xs">
+          <span class="px-3 bg-white dark:bg-slate-900 text-slate-400">or try instantly</span>
+        </div>
+      </div>
+
+      <!-- One-Click Demo Sign In -->
+      <button id="guest-signin-btn" type="button" class="w-full py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-sm border border-slate-200 dark:border-slate-700 transition flex items-center justify-center gap-2">
+        <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i>
+        <span>Instant Guest Demo Sign-In</span>
+      </button>
+
+      <!-- Optional Discreet Firebase Setup Trigger -->
+      <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400">
+        <span id="storage-mode-badge" class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Ready to chat (Local Mode)</span>
+        </span>
+        <button id="open-firebase-setup-btn" type="button" class="text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
+          Firebase Setup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- OPTIONAL FIREBASE SETUP MODAL                                         -->
+  <!-- ===================================================================== -->
+  <div id="firebase-setup-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Optional Cloud Sync Setup</h3>
+        <button id="close-firebase-setup-btn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
+        PulseChat works out-of-the-box automatically without any setup. If you want cross-device cloud sync, paste your Firebase Web Config JSON below:
+      </p>
+      <textarea id="firebase-config-textarea" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}' class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4"></textarea>
+      <div class="flex items-center justify-between gap-2">
+        <button id="clear-firebase-config-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition">
+          Use Local Mode
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancel-firebase-setup-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            Cancel
+          </button>
+          <button id="save-firebase-config-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md">
+            Save &amp; Apply
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN MESSAGING & CALLING WORKSPACE                                    -->
+  <!-- ===================================================================== -->
+  <div id="app-view" class="hidden h-screen w-full flex overflow-hidden bg-white dark:bg-slate-950">
+
+    <!-- LEFT SIDEBAR: Profile, Navigation Tabs, Chats / Friends / Discovery -->
+    <aside id="sidebar-panel" class="w-full md:w-80 lg:w-96 flex-shrink-0 flex flex-col border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 h-full z-20">
+      
+      <!-- Current User Top Bar -->
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-white dark:bg-slate-900">
+        <button id="open-profile-btn" type="button" class="flex items-center gap-3 text-left group min-w-0 flex-1 p-1.5 -ml-1.5 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <div id="current-user-avatar" class="relative w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold shadow-sm flex-shrink-0">
+            <!-- Avatar rendered by JS -->
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <p id="current-user-name" class="text-sm font-bold truncate text-slate-900 dark:text-white">User</p>
+              <i class="fa-solid fa-pen text-[10px] text-slate-400 opacity-0 group-hover:opacity-100 transition"></i>
+            </div>
+            <p id="current-user-handle" class="text-xs text-slate-500 dark:text-slate-400 truncate">@user</p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-1">
+          <button id="open-bot-control-btn" type="button" title="PulseBot Update Console" class="relative p-2.5 rounded-xl text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition">
+            <i class="fa-solid fa-bullhorn"></i>
+            <span id="bot-owner-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
+          <button id="app-theme-toggle" type="button" title="Toggle Dark/Light Theme" class="p-2.5 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i class="fa-solid fa-moon dark:hidden"></i>
+            <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+          </button>
+          <button id="logout-btn" type="button" title="Sign Out" class="p-2.5 rounded-xl text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs: Chats | Friends | Add Friends -->
+      <div class="px-3 pt-3 pb-2 bg-white dark:bg-slate-900 border-b border-slate-200/70 dark:border-slate-800">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+          <button data-nav="chats" class="nav-tab-btn py-2 px-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-comment-dots"></i>
+            <span>Chats</span>
+          </button>
+          <button data-nav="friends" class="nav-tab-btn py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-user-group"></i>
+            <span>Friends</span>
+            <span id="friends-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
+          </button>
+          <button data-nav="discover" class="nav-tab-btn relative py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>Add</span>
+            <span id="requests-badge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Content Containers -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-2" id="sidebar-content">
+        <!-- Populated dynamically based on active tab -->
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN PANE: Active Conversation or Empty State -->
+    <main id="chat-panel" class="hidden md:flex flex-1 flex-col h-full bg-white dark:bg-slate-950 relative min-w-0">
+
+      <!-- Empty State (Shown on desktop when no chat is selected) -->
+      <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+        <div class="w-20 h-20 rounded-3xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-5 shadow-inner">
+          <i class="fa-solid fa-comments text-3xl"></i>
+        </div>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Welcome to PulseChat</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-6">
+          Pick a friend from the sidebar to start texting, send animated GIFs, share pictures, or jump into a voice &amp; video call.
+        </p>
+        <button id="empty-discover-btn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md shadow-indigo-500/20 transition">
+          <i class="fa-solid fa-user-plus mr-2"></i>Find Friends
+        </button>
+      </div>
+
+      <!-- Active Chat View -->
+      <div id="active-chat-container" class="hidden flex-1 flex flex-col h-full">
+        
+        <!-- Chat Header -->
+        <header class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md z-10">
+          <div class="flex items-center gap-3 min-w-0">
+            <!-- Mobile Back Button -->
+            <button id="mobile-back-btn" type="button" class="md:hidden p-2 -ml-1 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div id="chat-header-avatar" class="relative w-10 h-10 rounded-2xl flex items-center justify-center text-white font-bold flex-shrink-0"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 id="chat-header-name" class="text-sm font-bold text-slate-900 dark:text-white truncate">Friend Name</h3>
+                <span id="chat-header-badge" class="hidden px-2 py-0.5 text-[10px] font-semibold rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300">AI Friend</span>
+              </div>
+              <p id="chat-header-status" class="text-xs text-emerald-500 font-medium truncate">Online</p>
+            </div>
+          </div>
+
+          <!-- Voice & Video Call Buttons -->
+          <div class="flex items-center gap-2">
+            <button id="start-voice-call-btn" type="button" title="Start Voice Call" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500 hover:text-white dark:hover:bg-emerald-600 text-slate-700 dark:text-slate-200 text-xs font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-phone"></i>
+              <span class="hidden sm:inline">Voice</span>
+            </button>
+            <button id="start-video-call-btn" type="button" title="Start Video Call" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm shadow-indigo-500/20 transition flex items-center gap-2">
+              <i class="fa-solid fa-video"></i>
+              <span class="hidden sm:inline">Video</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Messages Feed -->
+        <div id="messages-feed" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-slate-50/50 dark:bg-slate-950">
+          <!-- Messages rendered dynamically -->
+        </div>
+
+        <!-- Typing Indicator Bar -->
+        <div id="typing-indicator" class="hidden px-6 py-1.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 bg-slate-50/50 dark:bg-slate-950">
+          <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl bg-slate-200/80 dark:bg-slate-800">
+            <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-500 dark:bg-slate-400"></span>
+            <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-500 dark:bg-slate-400"></span>
+            <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-500 dark:bg-slate-400"></span>
+          </div>
+          <span id="typing-indicator-text">typing...</span>
+        </div>
+
+        <!-- GIF Picker Popover -->
+        <div id="gif-popover" class="hidden absolute bottom-20 left-3 right-3 sm:left-6 sm:right-auto sm:w-96 bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-4 z-30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Send an Animated GIF</span>
+            <button id="close-gif-btn" type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <input id="gif-search-input" type="text" placeholder="Search GIFs (e.g. laugh, dance, wow)..." class="w-full px-3 py-2 mb-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <div id="gif-categories" class="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2">
+            <!-- Categories injected by JS -->
+          </div>
+          <div id="gif-grid" class="grid grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-1">
+            <!-- GIF thumbnails injected by JS -->
+          </div>
+        </div>
+
+        <!-- Bot Controller Active Banner (Shown when controlling PulseBot in chat) -->
+        <div id="bot-controller-banner" class="hidden px-4 py-2 bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-rose-500/15 border-t border-amber-500/30 flex items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500 text-white font-bold text-[10px] uppercase tracking-wider flex-shrink-0">Bot Control</span>
+            <span id="bot-banner-desc" class="text-slate-700 dark:text-slate-200 font-medium truncate">Broadcasting as PulseBot to all users</span>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button id="toggle-bot-send-mode-btn" type="button" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+              Send as Me
+            </button>
+            <button id="banner-open-console-btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-semibold transition">
+              Console
+            </button>
+          </div>
+        </div>
+
+        <!-- Message Input Bar -->
+        <form id="message-form" class="p-3 sm:p-4 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-2">
+          <!-- Picture Upload Button -->
+          <input id="image-upload-input" type="file" accept="image/*" class="hidden" />
+          <button id="image-upload-btn" type="button" title="Share a Picture" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition flex-shrink-0">
+            <i class="fa-regular fa-image text-base"></i>
+          </button>
+
+          <!-- GIF Picker Button -->
+          <button id="gif-picker-btn" type="button" title="Choose a GIF" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-extrabold tracking-tight transition flex-shrink-0">
+            GIF
+          </button>
+
+          <!-- Text Input -->
+          <input id="message-input" type="text" autocomplete="off" placeholder="Write a message..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+
+          <!-- Send Button -->
+          <button type="submit" title="Send Message" class="p-2.5 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm shadow-md shadow-indigo-500/20 transition flex-shrink-0">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PROFILE EDIT MODAL                                                    -->
+  <!-- ===================================================================== -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="text-lg font-bold">Edit Your Profile</h3>
+        <button id="close-profile-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="profile-edit-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Display Name</label>
+          <input id="edit-display-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">@Username</label>
+          <input id="edit-username" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Status Message</label>
+          <input id="edit-status-msg" type="text" maxlength="60" placeholder="Vibing on PulseChat..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Avatar Style</label>
+          <div id="edit-avatar-picker" class="flex items-center justify-between gap-2"></div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 text-xs text-slate-500 dark:text-slate-400 break-all">
+          <span class="font-semibold text-slate-700 dark:text-slate-300">Your User ID:</span>
+          <span id="profile-user-id-display"></span>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancel-profile-modal" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-md">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- PULSEBOT UPDATE CONTROLLER MODAL                                      -->
+  <!-- ===================================================================== -->
+  <div id="bot-control-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md">
+            <i class="fa-solid fa-bullhorn"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">PulseBot Update Controller</h3>
+            <p id="bot-reach-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Notify every user on PulseChat</p>
+          </div>
+        </div>
+        <button id="close-bot-control-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto space-y-5 pr-1 flex-1">
+        <!-- Controller Ownership Status -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-amber-900 dark:text-amber-200">Controller Access</p>
+            <p id="bot-owner-status-text" class="text-[11px] text-amber-700 dark:text-amber-300/80 truncate">Controlled by your account</p>
+          </div>
+          <button id="claim-bot-control-btn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex-shrink-0 transition">
+            Claim Control
+          </button>
+        </div>
+
+        <!-- Broadcast Composer -->
+        <form id="bot-broadcast-form" class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Broadcast App Update</label>
+            <select id="bot-update-tag" class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="✨ New Update">✨ New Update</option>
+              <option value="🚀 New Feature">🚀 New Feature</option>
+              <option value="🎉 Announcement">🎉 Announcement</option>
+              <option value="🛠️ Maintenance">🛠️ Maintenance</option>
+            </select>
+          </div>
+          <textarea id="bot-broadcast-input" rows="3" required placeholder="Write an update message that will be sent to every user on PulseChat..." class="w-full p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <button id="open-bot-chat-direct-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition">
+              <i class="fa-solid fa-comments mr-1.5 text-amber-500"></i>Open Bot Chat
+            </button>
+            <button id="send-bot-broadcast-btn" type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs font-bold shadow-md shadow-orange-500/20 transition flex items-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Send to All Users</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Bot Identity Settings -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bot Identity Settings</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input id="bot-setting-name" type="text" placeholder="Bot Display Name" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <input id="bot-setting-handle" type="text" placeholder="pulsebot" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="bot-setting-status" type="text" placeholder="Bot status tagline..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button id="save-bot-identity-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Save Bot
+            </button>
+          </div>
+        </div>
+
+        <!-- Sent Broadcasts History -->
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Published Updates</label>
+            <span id="bot-history-count" class="text-[11px] text-slate-400">0 updates</span>
+          </div>
+          <div id="bot-broadcast-history-list" class="space-y-2 max-h-40 overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VOICE & VIDEO CALLING MODAL                                           -->
+  <!-- ===================================================================== -->
+  <div id="call-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-between p-6 text-white">
+    <!-- Top Call Header -->
+    <div class="w-full max-w-4xl flex items-center justify-between">
+      <div id="call-type-badge" class="px-3.5 py-1.5 rounded-full bg-white/10 text-xs font-semibold flex items-center gap-2">
+        <i class="fa-solid fa-video"></i> Video Call
+      </div>
+      <span class="text-xs text-slate-400 font-medium">End-to-End Encrypted</span>
+    </div>
+
+    <!-- Center Call Stage -->
+    <div class="relative flex flex-col items-center justify-center my-auto w-full max-w-lg">
+      <!-- Local Picture-in-Picture Video Preview -->
+      <div id="local-video-wrapper" class="hidden w-32 h-44 sm:w-40 sm:h-52 rounded-2xl overflow-hidden bg-slate-900 border-2 border-white/20 shadow-2xl mb-6 relative flex items-center justify-center">
+        <video id="local-video-preview" autoplay muted playsinline class="w-full h-full object-cover"></video>
+        <div id="local-video-fallback" class="hidden flex flex-col items-center justify-center text-slate-400 text-xs p-2 text-center">
+          <i class="fa-solid fa-video-slash text-lg mb-1"></i>
+          <span>Camera Off</span>
+        </div>
+      </div>
+
+      <!-- Partner Avatar with Ringing Aura -->
+      <div class="relative flex items-center justify-center mb-5">
+        <div id="call-ring-aura" class="absolute w-28 h-28 rounded-full bg-indigo-500/40 animate-pulse-ring"></div>
+        <div id="call-partner-avatar" class="relative w-24 h-24 rounded-3xl flex items-center justify-center text-white text-3xl font-bold shadow-2xl"></div>
+      </div>
+
+      <h3 id="call-partner-name" class="text-2xl font-extrabold tracking-tight mb-1">Friend Name</h3>
+      <p id="call-status-timer" class="text-sm text-emerald-400 font-medium">Ringing...</p>
+    </div>
+
+    <!-- Bottom Call Controls -->
+    <div class="flex items-center gap-4 pb-4">
+      <button id="toggle-mic-btn" type="button" title="Mute / Unmute Mic" class="w-14 h-14 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+        <i id="mic-icon" class="fa-solid fa-microphone text-lg"></i>
+      </button>
+      <button id="toggle-cam-btn" type="button" title="Toggle Camera" class="w-14 h-14 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition">
+        <i id="cam-icon" class="fa-solid fa-video text-lg"></i>
+      </button>
+      <button id="end-call-btn" type="button" title="End Call" class="w-16 h-14 rounded-2xl bg-rose-600 hover:bg-rose-700 shadow-lg shadow-rose-600/30 flex items-center justify-center transition">
+        <i class="fa-solid fa-phone-slash text-xl"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- IMAGE LIGHTBOX MODAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <button id="close-lightbox-btn" type="button" class="absolute top-4 right-4 w-11 h-11 rounded-2xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg transition">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Shared Picture Preview" class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain" />
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE & APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // -----------------------------------------------------------------------
+    // 1. PRESETS, CURATED GIFS & DEMO AI FRIENDS
+    // -----------------------------------------------------------------------
+    const OFFICIAL_BOT_UID = 'bot_pulse_official';
+
+    const AVATAR_PRESETS = [
+      { id: 'indigo', bg: 'bg-gradient-to-tr from-indigo-600 to-violet-500', icon: 'fa-solid fa-bolt' },
+      { id: 'emerald', bg: 'bg-gradient-to-tr from-emerald-500 to-teal-500', icon: 'fa-solid fa-leaf' },
+      { id: 'rose', bg: 'bg-gradient-to-tr from-rose-500 to-pink-500', icon: 'fa-solid fa-fire' },
+      { id: 'amber', bg: 'bg-gradient-to-tr from-amber-500 to-orange-500', icon: 'fa-solid fa-sun' },
+      { id: 'sky', bg: 'bg-gradient-to-tr from-sky-500 to-blue-600', icon: 'fa-solid fa-rocket' },
+      { id: 'purple', bg: 'bg-gradient-to-tr from-purple-600 to-fuchsia-500', icon: 'fa-solid fa-gamepad' },
+      { id: 'bot', bg: 'bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500', icon: 'fa-solid fa-bullhorn' },
+    ];
+
+    const DEMO_FRIENDS = [
+      {
+        uid: 'bot_maya',
+        displayName: 'Maya Lin',
+        username: 'maya_vibes',
+        avatarId: 'rose',
+        online: true,
+        isBot: true,
+        statusMsg: 'Always down for coffee & memes',
+        greeting: 'Hey there! Welcome to PulseChat ✨ Send me a text, a GIF, or start a call anytime!',
+        replies: [
+          'Haha no way! Tell me more about that 😄',
+          'That is seriously awesome 🔥',
+          'Wait hold on, let me send you a GIF for that!',
+          'You always know how to brighten the chat ✨',
+          'Totally agree! What are you up to later today?',
+        ],
+        gifs: [
+          'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif',
+          'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif',
+        ],
+      },
+      {
+        uid: 'bot_leo',
+        displayName: 'Leo Vance',
+        username: 'leo_plays',
+        avatarId: 'sky',
+        online: true,
+        isBot: true,
+        statusMsg: 'Gaming & late-night synthwave',
+        greeting: 'Yo! Ready to test out the chat? Drop a picture or hit the video call button!',
+        replies: [
+          'GG! That sounds epic 🚀',
+          'Let’s hop on a quick voice call in a bit!',
+          'Clean setup! Did you just take that photo?',
+          '10/10 vibes right now 😎',
+          'I’m hyped for that, count me in!',
+        ],
+        gifs: [
+          'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif',
+          'https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif',
+        ],
+      },
+      {
+        uid: 'bot_zoe',
+        displayName: 'Zoe Brooks',
+        username: 'zoe_creates',
+        avatarId: 'emerald',
+        online: true,
+        isBot: true,
+        statusMsg: 'Digital art & travel snapshots',
+        greeting: 'Hi! Love meeting new people here. Share a cool pic or your favorite GIF!',
+        replies: [
+          'Oh I love that aesthetic! 🎨',
+          'Sending good vibes your way 🌟',
+          'That made me smile so much!',
+          'Ooh nice! Keep those updates coming!',
+          'Let’s catch up soon!',
+        ],
+        gifs: [
+          'https://media.giphy.com/media/artj92V8o75VPL7AeQ/giphy.gif',
+          'https://media.giphy.com/media/5GoVLqeAOo6PK/giphy.gif',
+        ],
+      },
+    ];
+
+    const CURATED_GIFS = [
+      { title: 'Excited Dance', category: 'Hype', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' },
+      { title: 'Thumbs Up', category: 'Vibes', url: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif' },
+      { title: 'Mind Blown', category: 'Wow', url: 'https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif' },
+      { title: 'Happy Celebration', category: 'Hype', url: 'https://media.giphy.com/media/5GoVLqeAOo6PK/giphy.gif' },
+      { title: 'Laughing Hard', category: 'Laugh', url: 'https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif' },
+      { title: 'Sending Love', category: 'Love', url: 'https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif' },
+      { title: 'High Five', category: 'Vibes', url: 'https://media.giphy.com/media/26u4cqiYI30juCOGY/giphy.gif' },
+      { title: 'Confetti Party', category: 'Hype', url: 'https://media.giphy.com/media/artj92V8o75VPL7AeQ/giphy.gif' },
+    ];
+
+    // -----------------------------------------------------------------------
+    // 2. APPLICATION STATE & STORAGE CONFIGURATION
+    // -----------------------------------------------------------------------
+    const LS_DB_KEY = 'pulsechat_local_db_v1';
+    const LS_FIREBASE_CFG_KEY = 'pulsechat_custom_firebase_cfg';
+    const LS_THEME_KEY = 'pulsechat_theme';
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'pulsechat-default';
+    let useCloudFirebase = false;
+
+    let authMode = 'signup';
+    let selectedSignupAvatar = 'indigo';
+    let selectedEditAvatar = 'indigo';
+
+    let currentUser = null;
+    let currentProfile = null;
+    let activeNavTab = 'chats';
+    let activeChatPartner = null;
+    let activeRoomMessages = [];
+    let allPublicUsers = [];
+    let allFriendships = [];
+    let demoBotMessages = {};
+
+    let unsubUsers = null;
+    let unsubFriendships = null;
+    let unsubMessages = null;
+    let unsubBotSettings = null;
+    let unsubBotBroadcasts = null;
+
+    let botSettings = {
+      displayName: 'PulseBot',
+      username: 'pulsebot',
+      statusMsg: 'Official App Updates & Announcements',
+      ownerUid: null,
+      ownerName: '',
+    };
+    let botBroadcasts = [];
+    let botSendAsBotMode = true;
+
+    let callTimerInterval = null;
+    let callSeconds = 0;
+    let localMediaStream = null;
+    let isMicMuted = false;
+    let isCamOff = false;
+    let activeGifCategory = 'All';
+
+    // -----------------------------------------------------------------------
+    // 3. UTILITY HELPERS (SANITIZATION, TOASTS, AVATARS, THEME)
+    // -----------------------------------------------------------------------
+    function escapeHTML(str) {
+      if (typeof str !== 'string') return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const palette =
+        type === 'success'
+          ? 'bg-emerald-600 text-white border-emerald-500'
+          : type === 'error'
+          ? 'bg-rose-600 text-white border-rose-500'
+          : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700';
+
+      const icon =
+        type === 'success'
+          ? 'fa-circle-check'
+          : type === 'error'
+          ? 'fa-circle-exclamation'
+          : 'fa-bolt';
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 transform translate-y-0 opacity-100 ${palette}`;
+      toast.innerHTML = `<i class="fa-solid ${icon} text-sm"></i><span class="flex-1 leading-snug">${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function renderAvatarHTML(avatarId, isOnline = false) {
+      const preset = AVATAR_PRESETS.find((a) => a.id === avatarId) || AVATAR_PRESETS[0];
+      return `
+        <div class="w-full h-full rounded-2xl ${preset.bg} flex items-center justify-center text-white shadow-sm">
+          <i class="${preset.icon}"></i>
+        </div>
+        ${
+          isOnline
+            ? '<span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>'
+            : ''
+        }
+      `;
+    }
+
+    function renderAvatarPicker(containerId, selectedId, onSelect) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+      AVATAR_PRESETS.filter((p) => p.id !== 'bot').forEach((preset) => {
+        const isSelected = preset.id === selectedId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-10 h-10 rounded-2xl ${preset.bg} text-white flex items-center justify-center transition transform ${
+          isSelected ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900 scale-110' : 'opacity-75 hover:opacity-100'
+        }`;
+        btn.innerHTML = `<i class="${preset.icon} text-sm"></i>`;
+        btn.addEventListener('click', () => {
+          onSelect(preset.id);
+          renderAvatarPicker(containerId, preset.id, onSelect);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      localStorage.setItem(LS_THEME_KEY, theme);
+    }
+
+    const savedTheme = localStorage.getItem(LS_THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+
+    document.getElementById('auth-theme-toggle').addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+    document.getElementById('app-theme-toggle').addEventListener('click', () => {
+      applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
+    });
+
+    // -----------------------------------------------------------------------
+    // 4. LOCAL STORAGE & HYBRID CLOUD ENGINE
+    // -----------------------------------------------------------------------
+    function loadLocalStore() {
+      try {
+        const raw = localStorage.getItem(LS_DB_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            accounts: parsed.accounts || {},
+            users: parsed.users || {},
+            friendships: parsed.friendships || {},
+            messages: parsed.messages || {},
+            botChats: parsed.botChats || {},
+            botSettings: parsed.botSettings || null,
+            botBroadcasts: parsed.botBroadcasts || [],
+            sessionUid: parsed.sessionUid || null,
+          };
+        }
+      } catch (e) {}
+      return { accounts: {}, users: {}, friendships: {}, messages: {}, botChats: {}, botSettings: null, botBroadcasts: [], sessionUid: null };
+    }
+
+    function saveLocalStore(data) {
+      try {
+        localStorage.setItem(LS_DB_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Local storage save failed:', e);
+      }
+    }
+
+    function getChatRoomId(uid1, uid2) {
+      return [uid1, uid2].sort().join('__');
+    }
+
+    function updateStorageModeBadge() {
+      const badge = document.getElementById('storage-mode-badge');
+      if (!badge) return;
+      if (useCloudFirebase) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-indigo-500"></span><span>Cloud Sync Active</span>`;
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Ready to chat (Local Mode)</span>`;
+      }
+    }
+
+    function initFirebaseEngine() {
+      let configObj = null;
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          configObj = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } else {
+          const savedCfg = localStorage.getItem(LS_FIREBASE_CFG_KEY);
+          if (savedCfg) configObj = JSON.parse(savedCfg);
+        }
+      } catch (err) {
+        configObj = null;
+      }
+
+      if (configObj && configObj.apiKey && configObj.apiKey !== 'YOUR_API_KEY') {
+        try {
+          app = initializeApp(configObj);
+          auth = getAuth(app);
+          db = getFirestore(app);
+          useCloudFirebase = true;
+        } catch (err) {
+          console.warn('Falling back to Local Mode:', err);
+          useCloudFirebase = false;
+        }
+      } else {
+        useCloudFirebase = false;
+      }
+      updateStorageModeBadge();
+    }
+
+    initFirebaseEngine();
+
+    // -----------------------------------------------------------------------
+    // 5. AUTHENTICATION & SESSION MANAGEMENT
+    // -----------------------------------------------------------------------
+    renderAvatarPicker('auth-avatar-picker', selectedSignupAvatar, (id) => {
+      selectedSignupAvatar = id;
+    });
+
+    const tabSignup = document.getElementById('tab-signup');
+    const tabLogin = document.getElementById('tab-login');
+    const signupFields = document.getElementById('signup-fields');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      if (mode === 'signup') {
+        tabSignup.className = 'py-2 text-sm font-semibold rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition';
+        tabLogin.className = 'py-2 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        signupFields.classList.remove('hidden');
+        authSubmitBtn.innerHTML = `<span>Create Account &amp; Start Chatting</span><i class="fa-solid fa-arrow-right"></i>`;
+      } else {
+        tabLogin.className = 'py-2 text-sm font-semibold rounded-xl bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition';
+        tabSignup.className = 'py-2 text-sm font-semibold rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        signupFields.classList.add('hidden');
+        authSubmitBtn.innerHTML = `<span>Sign In to PulseChat</span><i class="fa-solid fa-arrow-right"></i>`;
+      }
+    }
+
+    tabSignup.addEventListener('click', () => setAuthMode('signup'));
+    tabLogin.addEventListener('click', () => setAuthMode('login'));
+
+    async function ensureUserProfile(userObj, overrides = {}) {
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const existing = store.users[userObj.uid] || {};
+        const fallbackName = overrides.displayName || existing.displayName || userObj.displayName || 'Pulse User';
+        const cleanHandle = (overrides.username || existing.username || fallbackName)
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, '') || `user_${userObj.uid.slice(-4)}`;
+
+        const profile = {
+          uid: userObj.uid,
+          email: userObj.email || existing.email || '',
+          displayName: fallbackName,
+          username: cleanHandle,
+          avatarId: overrides.avatarId || existing.avatarId || 'indigo',
+          statusMsg: overrides.statusMsg || existing.statusMsg || 'Hey there! I am using PulseChat.',
+          online: true,
+          updatedAt: Date.now(),
+        };
+        store.users[userObj.uid] = profile;
+        store.sessionUid = userObj.uid;
+        saveLocalStore(store);
+        return profile;
+      }
+
+      const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', userObj.uid);
+      const snap = await getDoc(userRef);
+      const existing = snap.exists() ? snap.data() : {};
+      const fallbackName = overrides.displayName || existing.displayName || userObj.displayName || 'Pulse User';
+      const cleanHandle = (overrides.username || existing.username || fallbackName)
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '') || `user_${userObj.uid.slice(-4)}`;
+
+      const profile = {
+        uid: userObj.uid,
+        email: userObj.email || existing.email || '',
+        displayName: fallbackName,
+        username: cleanHandle,
+        avatarId: overrides.avatarId || existing.avatarId || 'indigo',
+        statusMsg: overrides.statusMsg || existing.statusMsg || 'Hey there! I am using PulseChat.',
+        online: true,
+        updatedAt: Date.now(),
+      };
+      await setDoc(userRef, profile, { merge: true });
+      return profile;
+    }
+
+    async function completeSessionLogin(userObj, profileOverrides = null, welcomeMsg = null) {
+      currentUser = userObj;
+      currentProfile = await ensureUserProfile(userObj, profileOverrides || {});
+      await ensureDefaultBotOwner();
+      initDemoChats();
+      updateHeaderProfileUI();
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      startDataListeners();
+      if (welcomeMsg) showToast(welcomeMsg, 'success');
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim().toLowerCase();
+      const password = document.getElementById('auth-password').value;
+      const displayNameInput = document.getElementById('auth-display-name').value.trim();
+      const usernameInput = document.getElementById('auth-username').value.trim();
+
+      if (!email || !password) return;
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        if (authMode === 'signup') {
+          if (store.accounts[email]) {
+            showToast('An account with that email already exists. Try signing in!', 'error');
+            return;
+          }
+          const uid = `user_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          store.accounts[email] = { uid, email, password };
+          saveLocalStore(store);
+
+          const displayName = displayNameInput || email.split('@')[0];
+          const username = usernameInput || displayName;
+          await completeSessionLogin(
+            { uid, email },
+            { displayName, username, avatarId: selectedSignupAvatar },
+            `Welcome to PulseChat, ${displayName}!`
+          );
+        } else {
+          const acct = store.accounts[email];
+          if (!acct || acct.password !== password) {
+            showToast('Invalid email or password.', 'error');
+            return;
+          }
+          await completeSessionLogin({ uid: acct.uid, email }, null, 'Welcome back!');
+        }
+        return;
+      }
+
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const displayName = displayNameInput || email.split('@')[0];
+          const username = usernameInput || displayName;
+          await completeSessionLogin(
+            cred.user,
+            { displayName, username, avatarId: selectedSignupAvatar },
+            `Welcome to PulseChat, ${displayName}!`
+          );
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          await completeSessionLogin(cred.user, null, 'Welcome back!');
+        }
+      } catch (err) {
+        console.error('Auth error:', err);
+        if (err.code === 'auth/api-key-not-valid') {
+          useCloudFirebase = false;
+          updateStorageModeBadge();
+          showToast('Switched to Local Mode automatically. Click submit again!', 'info');
+        } else {
+          showToast(err.message || 'Authentication failed.', 'error');
+        }
+      }
+    });
+
+    document.getElementById('guest-signin-btn').addEventListener('click', async () => {
+      const randomNum = Math.floor(100 + Math.random() * 900);
+      const guestName = `Guest_${randomNum}`;
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const uid = `guest_${Date.now()}_${randomNum}`;
+        saveLocalStore(store);
+        await completeSessionLogin(
+          { uid, email: '' },
+          { displayName: guestName, username: guestName.toLowerCase(), avatarId: 'indigo' },
+          `Signed in as ${guestName}`
+        );
+        return;
+      }
+
+      try {
+        const cred = await signInAnonymously(auth);
+        await completeSessionLogin(
+          cred.user,
+          { displayName: guestName, username: guestName.toLowerCase(), avatarId: 'indigo' },
+          `Signed in as ${guestName}`
+        );
+      } catch (err) {
+        useCloudFirebase = false;
+        updateStorageModeBadge();
+        const uid = `guest_${Date.now()}_${randomNum}`;
+        await completeSessionLogin(
+          { uid, email: '' },
+          { displayName: guestName, username: guestName.toLowerCase(), avatarId: 'indigo' },
+          `Signed in as ${guestName}`
+        );
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      cleanupListeners();
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        if (currentUser && store.users[currentUser.uid]) {
+          store.users[currentUser.uid].online = false;
+        }
+        store.sessionUid = null;
+        saveLocalStore(store);
+      } else if (auth) {
+        await signOut(auth).catch(() => {});
+      }
+      currentUser = null;
+      currentProfile = null;
+      activeChatPartner = null;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      showToast('Signed out');
+    });
+
+    // Firebase Optional Setup Modal Handlers
+    document.getElementById('open-firebase-setup-btn').addEventListener('click', () => {
+      document.getElementById('firebase-config-textarea').value = localStorage.getItem(LS_FIREBASE_CFG_KEY) || '';
+      document.getElementById('firebase-setup-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-firebase-setup-btn').addEventListener('click', () => {
+      document.getElementById('firebase-setup-modal').classList.add('hidden');
+    });
+    document.getElementById('cancel-firebase-setup-btn').addEventListener('click', () => {
+      document.getElementById('firebase-setup-modal').classList.add('hidden');
+    });
+    document.getElementById('clear-firebase-config-btn').addEventListener('click', () => {
+      localStorage.removeItem(LS_FIREBASE_CFG_KEY);
+      useCloudFirebase = false;
+      updateStorageModeBadge();
+      document.getElementById('firebase-setup-modal').classList.add('hidden');
+      showToast('Switched to Local Mode', 'success');
+    });
+    document.getElementById('save-firebase-config-btn').addEventListener('click', () => {
+      const raw = document.getElementById('firebase-config-textarea').value.trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey) throw new Error('Missing apiKey');
+        localStorage.setItem(LS_FIREBASE_CFG_KEY, JSON.stringify(parsed));
+        document.getElementById('firebase-setup-modal').classList.add('hidden');
+        showToast('Firebase config saved! Reloading...', 'success');
+        setTimeout(() => window.location.reload(), 700);
+      } catch (err) {
+        showToast('Invalid Firebase JSON config.', 'error');
+      }
+    });
+
+    // Auto-restore session on load
+    (async function restoreSession() {
+      if (useCloudFirebase && auth) {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token).catch(() => {});
+        }
+        onAuthStateChanged(auth, async (user) => {
+          if (user && !currentUser) {
+            await completeSessionLogin(user);
+          }
+        });
+      } else {
+        const store = loadLocalStore();
+        if (store.sessionUid && store.users[store.sessionUid]) {
+          await completeSessionLogin({ uid: store.sessionUid, email: store.users[store.sessionUid].email || '' });
+        }
+      }
+    })();
+
+    // -----------------------------------------------------------------------
+    // 6. HYBRID REAL-TIME LISTENERS (FIRESTORE OR LOCAL STORAGE)
+    // -----------------------------------------------------------------------
+    function cleanupListeners() {
+      if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+      if (unsubFriendships) { unsubFriendships(); unsubFriendships = null; }
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+      if (unsubBotSettings) { unsubBotSettings(); unsubBotSettings = null; }
+      if (unsubBotBroadcasts) { unsubBotBroadcasts(); unsubBotBroadcasts = null; }
+    }
+
+    function isBotController() {
+      return Boolean(currentUser && botSettings && botSettings.ownerUid === currentUser.uid);
+    }
+
+    function getOfficialBotFriend() {
+      return {
+        uid: OFFICIAL_BOT_UID,
+        displayName: botSettings.displayName || 'PulseBot',
+        username: botSettings.username || 'pulsebot',
+        avatarId: 'bot',
+        online: true,
+        isBot: true,
+        isOfficialBot: true,
+        statusMsg: botSettings.statusMsg || 'Official App Updates & Announcements',
+      };
+    }
+
+    async function ensureDefaultBotOwner() {
+      if (!currentUser || !currentProfile) return;
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        if (store.botSettings) {
+          botSettings = { ...botSettings, ...store.botSettings };
+        }
+        if (!botSettings.ownerUid) {
+          botSettings.ownerUid = currentUser.uid;
+          botSettings.ownerName = currentProfile.displayName;
+          store.botSettings = botSettings;
+          saveLocalStore(store);
+        }
+        botBroadcasts = store.botBroadcasts || [];
+        updateBotControllerIndicator();
+        return;
+      }
+
+      try {
+        const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_settings', 'pulsebot');
+        const snap = await getDoc(settingsRef);
+        if (snap.exists()) {
+          botSettings = { ...botSettings, ...snap.data() };
+        }
+        if (!botSettings.ownerUid) {
+          botSettings.ownerUid = currentUser.uid;
+          botSettings.ownerName = currentProfile.displayName;
+          await setDoc(settingsRef, botSettings, { merge: true });
+        }
+        updateBotControllerIndicator();
+      } catch (err) {
+        console.error('Bot settings init error:', err);
+      }
+    }
+
+    function updateBotControllerIndicator() {
+      const dot = document.getElementById('bot-owner-dot');
+      if (dot) {
+        dot.classList.toggle('hidden', !isBotController());
+      }
+      updateBotChatBanner();
+    }
+
+    function syncFromLocalStore(notifyNewBroadcast = false) {
+      const store = loadLocalStore();
+      const prevCount = botBroadcasts.length;
+      allPublicUsers = Object.values(store.users || {});
+      allFriendships = Object.entries(store.friendships || {}).map(([id, data]) => ({ id, ...data }));
+      if (store.botSettings) {
+        botSettings = { ...botSettings, ...store.botSettings };
+      }
+      botBroadcasts = store.botBroadcasts || [];
+
+      if (notifyNewBroadcast && botBroadcasts.length > prevCount) {
+        const newest = botBroadcasts[botBroadcasts.length - 1];
+        if (newest && newest.authorUid !== currentUser?.uid) {
+          showToast(`📢 ${botSettings.displayName}: ${newest.text || 'Sent an update!'}`, 'info');
+        }
+      }
+
+      updateBotControllerIndicator();
+      updateBadges();
+      renderSidebar();
+
+      if (activeChatPartner && currentUser) {
+        if (activeChatPartner.isOfficialBot) {
+          activeChatPartner = getOfficialBotFriend();
+          document.getElementById('chat-header-name').textContent = activeChatPartner.displayName;
+          renderMessages(getPulseBotMessages());
+        } else if (!activeChatPartner.isBot) {
+          const roomId = getChatRoomId(currentUser.uid, activeChatPartner.uid);
+          const msgs = store.messages[roomId] || [];
+          activeRoomMessages = msgs;
+          renderMessages(msgs);
+        }
+      }
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === LS_DB_KEY && !useCloudFirebase && currentUser) {
+        syncFromLocalStore(true);
+      }
+    });
+
+    function startDataListeners() {
+      if (!currentUser) return;
+      cleanupListeners();
+
+      if (!useCloudFirebase) {
+        syncFromLocalStore(false);
+        return;
+      }
+
+      const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+      unsubUsers = onSnapshot(
+        usersCol,
+        (snapshot) => {
+          allPublicUsers = [];
+          snapshot.forEach((docSnap) => {
+            allPublicUsers.push(docSnap.data());
+          });
+          renderSidebar();
+        },
+        (err) => console.error('Users snapshot error:', err)
+      );
+
+      const friendsCol = collection(db, 'artifacts', appId, 'public', 'data', 'friendships');
+      unsubFriendships = onSnapshot(
+        friendsCol,
+        (snapshot) => {
+          allFriendships = [];
+          snapshot.forEach((docSnap) => {
+            allFriendships.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          updateBadges();
+          renderSidebar();
+        },
+        (err) => console.error('Friendships snapshot error:', err)
+      );
+
+      const botSettingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_settings', 'pulsebot');
+      unsubBotSettings = onSnapshot(
+        botSettingsRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            botSettings = { ...botSettings, ...docSnap.data() };
+            updateBotControllerIndicator();
+            renderSidebar();
+            if (activeChatPartner?.isOfficialBot) {
+              activeChatPartner = getOfficialBotFriend();
+              document.getElementById('chat-header-name').textContent = activeChatPartner.displayName;
+            }
+          }
+        },
+        (err) => console.error('Bot settings snapshot error:', err)
+      );
+
+      const broadcastsCol = collection(db, 'artifacts', appId, 'public', 'data', 'bot_broadcasts');
+      let initialBroadcastLoad = true;
+      unsubBotBroadcasts = onSnapshot(
+        broadcastsCol,
+        (snapshot) => {
+          const prevCount = botBroadcasts.length;
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          items.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          botBroadcasts = items;
+
+          if (!initialBroadcastLoad && items.length > prevCount) {
+            const newest = items[items.length - 1];
+            if (newest && newest.authorUid !== currentUser?.uid) {
+              showToast(`📢 ${botSettings.displayName}: ${newest.text || 'Sent an update!'}`, 'info');
+            }
+          }
+          initialBroadcastLoad = false;
+
+          renderSidebar();
+          renderBotHistoryList();
+          if (activeChatPartner?.isOfficialBot) {
+            renderMessages(getPulseBotMessages());
+          }
+        },
+        (err) => console.error('Bot broadcasts snapshot error:', err)
+      );
+    }
+
+    function getPulseBotMessages() {
+      const welcomeMsg = {
+        id: 'welcome_pulsebot',
+        senderId: OFFICIAL_BOT_UID,
+        type: 'text',
+        tag: '📣 Official Channel',
+        text: `Welcome to ${botSettings.displayName || 'PulseBot'}! All official app updates, announcements, and new features are delivered here to every user.`,
+        timestamp: 1700000000000,
+        reactions: [],
+        isBroadcast: true,
+      };
+      const personalNotes = demoBotMessages[OFFICIAL_BOT_UID] || [];
+      const combined = [welcomeMsg, ...botBroadcasts, ...personalNotes];
+      combined.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      return combined;
+    }
+
+    function initDemoChats() {
+      const store = !useCloudFirebase ? loadLocalStore() : null;
+      if (store && currentUser) {
+        const officialKey = `${currentUser.uid}_${OFFICIAL_BOT_UID}`;
+        demoBotMessages[OFFICIAL_BOT_UID] = store.botChats[officialKey] || [];
+      } else if (!demoBotMessages[OFFICIAL_BOT_UID]) {
+        demoBotMessages[OFFICIAL_BOT_UID] = [];
+      }
+
+      DEMO_FRIENDS.forEach((bot) => {
+        const chatKey = currentUser ? `${currentUser.uid}_${bot.uid}` : bot.uid;
+        if (store && store.botChats[chatKey]?.length) {
+          demoBotMessages[bot.uid] = store.botChats[chatKey];
+        } else if (!demoBotMessages[bot.uid]) {
+          demoBotMessages[bot.uid] = [
+            {
+              id: `welcome_${bot.uid}`,
+              senderId: bot.uid,
+              type: 'text',
+              text: bot.greeting,
+              timestamp: Date.now() - 60000,
+              reactions: [],
+            },
+          ];
+          if (store && currentUser) {
+            store.botChats[chatKey] = demoBotMessages[bot.uid];
+          }
+        }
+      });
+      if (store) saveLocalStore(store);
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. SIDEBAR NAVIGATION, FRIENDS LIST & USER DISCOVERY
+    // -----------------------------------------------------------------------
+    function updateHeaderProfileUI() {
+      if (!currentProfile) return;
+      document.getElementById('current-user-name').textContent = currentProfile.displayName;
+      document.getElementById('current-user-handle').textContent = `@${currentProfile.username}`;
+      document.getElementById('current-user-avatar').innerHTML = renderAvatarHTML(currentProfile.avatarId, true);
+    }
+
+    function getAcceptedFriends() {
+      const officialBot = getOfficialBotFriend();
+      if (!currentUser) return [officialBot, ...DEMO_FRIENDS];
+      const realFriendIds = new Set();
+      allFriendships.forEach((f) => {
+        if (f.status === 'accepted') {
+          if (f.fromUid === currentUser.uid) realFriendIds.add(f.toUid);
+          if (f.toUid === currentUser.uid) realFriendIds.add(f.fromUid);
+        }
+      });
+
+      const realFriends = allPublicUsers.filter((u) => realFriendIds.has(u.uid));
+      return [officialBot, ...DEMO_FRIENDS, ...realFriends];
+    }
+
+    function getIncomingRequests() {
+      if (!currentUser) return [];
+      return allFriendships.filter((f) => f.toUid === currentUser.uid && f.status === 'pending');
+    }
+
+    function updateBadges() {
+      const friendsCount = getAcceptedFriends().length;
+      const incomingCount = getIncomingRequests().length;
+      document.getElementById('friends-count-badge').textContent = String(friendsCount);
+
+      const reqBadge = document.getElementById('requests-badge');
+      if (incomingCount > 0) {
+        reqBadge.textContent = String(incomingCount);
+        reqBadge.classList.remove('hidden');
+      } else {
+        reqBadge.classList.add('hidden');
+      }
+    }
+
+    document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeNavTab = btn.dataset.nav;
+        document.querySelectorAll('.nav-tab-btn').forEach((b) => {
+          const active = b.dataset.nav === activeNavTab;
+          b.className = active
+            ? 'nav-tab-btn relative py-2 px-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-sm transition flex items-center justify-center gap-1.5'
+            : 'nav-tab-btn relative py-2 px-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center justify-center gap-1.5';
+        });
+        renderSidebar();
+      });
+    });
+
+    document.getElementById('empty-discover-btn').addEventListener('click', () => {
+      const discoverBtn = document.querySelector('.nav-tab-btn[data-nav="discover"]');
+      if (discoverBtn) discoverBtn.click();
+    });
+
+    function renderSidebar() {
+      const container = document.getElementById('sidebar-content');
+      if (!container) return;
+      container.innerHTML = '';
+
+      if (activeNavTab === 'chats' || activeNavTab === 'friends') {
+        const friends = getAcceptedFriends();
+        friends.forEach((friend) => {
+          const isSelected = activeChatPartner && activeChatPartner.uid === friend.uid;
+          let previewText = friend.statusMsg || 'Tap to start chatting';
+          if (friend.isOfficialBot) {
+            const pMsgs = getPulseBotMessages();
+            const lastMsg = pMsgs[pMsgs.length - 1];
+            if (lastMsg) {
+              previewText = lastMsg.type === 'gif' ? '📢 Broadcasted a GIF' : lastMsg.type === 'image' ? '📢 Broadcasted a photo' : `📢 ${lastMsg.text}`;
+            }
+          } else if (friend.isBot && demoBotMessages[friend.uid]?.length) {
+            const lastMsg = demoBotMessages[friend.uid][demoBotMessages[friend.uid].length - 1];
+            previewText = lastMsg.type === 'gif' ? 'Sent a GIF' : lastMsg.type === 'image' ? 'Sent a photo' : lastMsg.text;
+          }
+
+          const badgeLabel = friend.isOfficialBot ? 'UPDATES' : friend.isBot ? 'AI' : '';
+          const badgeStyle = friend.isOfficialBot
+            ? (isSelected ? 'bg-amber-400 text-slate-950' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300')
+            : (isSelected ? 'bg-white/20 text-white' : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300');
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = `w-full p-3 rounded-2xl flex items-center gap-3 text-left transition ${
+            isSelected
+              ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+              : 'hover:bg-white dark:hover:bg-slate-800/80 text-slate-900 dark:text-slate-100'
+          }`;
+          card.innerHTML = `
+            <div class="relative w-11 h-11 rounded-2xl flex-shrink-0">
+              ${renderAvatarHTML(friend.avatarId, friend.online)}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <p class="text-sm font-bold truncate">${escapeHTML(friend.displayName)}</p>
+                ${badgeLabel ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${badgeStyle}">${badgeLabel}</span>` : ''}
+              </div>
+              <p class="text-xs truncate mt-0.5 ${isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'}">
+                ${escapeHTML(previewText)}
+              </p>
+            </div>
+          `;
+          card.addEventListener('click', () => openChatWithFriend(friend));
+          container.appendChild(card);
+        });
+        return;
+      }
+
+      // DISCOVER / FRIEND REQUESTS TAB
+      const incoming = getIncomingRequests();
+      if (incoming.length > 0) {
+        const reqHeader = document.createElement('p');
+        reqHeader.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1 pt-1';
+        reqHeader.textContent = `Friend Requests (${incoming.length})`;
+        container.appendChild(reqHeader);
+
+        incoming.forEach((req) => {
+          const sender = allPublicUsers.find((u) => u.uid === req.fromUid) || {
+            displayName: req.fromName || 'User',
+            username: req.fromUsername || 'user',
+            avatarId: 'indigo',
+          };
+
+          const row = document.createElement('div');
+          row.className = 'p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative w-10 h-10 rounded-2xl flex-shrink-0">${renderAvatarHTML(sender.avatarId, true)}</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${escapeHTML(sender.displayName)}</p>
+                <p class="text-[11px] text-slate-400 truncate">@${escapeHTML(sender.username)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button type="button" class="accept-req-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Accept</button>
+              <button type="button" class="decline-req-btn px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-rose-600 hover:text-white text-xs font-semibold transition">✕</button>
+            </div>
+          `;
+          row.querySelector('.accept-req-btn').addEventListener('click', () => respondToFriendRequest(req.id, true));
+          row.querySelector('.decline-req-btn').addEventListener('click', () => respondToFriendRequest(req.id, false));
+          container.appendChild(row);
+        });
+      }
+
+      // Search & People Directory
+      const searchWrapper = document.createElement('div');
+      searchWrapper.className = 'pt-1';
+      searchWrapper.innerHTML = `
+        <input id="discover-search-input" type="text" placeholder="Search people by @username or name..." class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      `;
+      container.appendChild(searchWrapper);
+
+      const peopleListEl = document.createElement('div');
+      peopleListEl.className = 'space-y-2 pt-2';
+      container.appendChild(peopleListEl);
+
+      function renderPeopleList(query = '') {
+        peopleListEl.innerHTML = '';
+        const q = query.trim().toLowerCase();
+        const others = allPublicUsers.filter(
+          (u) =>
+            u.uid !== currentUser?.uid &&
+            (!q || u.displayName.toLowerCase().includes(q) || u.username.toLowerCase().includes(q))
+        );
+
+        if (others.length === 0) {
+          peopleListEl.innerHTML = `
+            <div class="p-4 rounded-2xl bg-white/70 dark:bg-slate-800/50 text-center text-xs text-slate-400">
+              No other registered accounts found yet. Create another account in a second browser tab to test live friend requests!
+            </div>
+          `;
+          return;
+        }
+
+        others.forEach((person) => {
+          const rel = allFriendships.find(
+            (f) =>
+              (f.fromUid === currentUser.uid && f.toUid === person.uid) ||
+              (f.toUid === currentUser.uid && f.fromUid === person.uid)
+          );
+
+          let actionHTML = `<button type="button" class="add-friend-btn px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Add Friend</button>`;
+          if (rel?.status === 'accepted') {
+            actionHTML = `<button type="button" class="msg-friend-btn px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold">Message</button>`;
+          } else if (rel?.status === 'pending') {
+            actionHTML = `<span class="px-2.5 py-1 rounded-xl bg-slate-200 dark:bg-slate-700 text-[11px] font-semibold text-slate-500 dark:text-slate-300">Pending</span>`;
+          }
+
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2';
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative w-10 h-10 rounded-2xl flex-shrink-0">${renderAvatarHTML(person.avatarId, person.online)}</div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${escapeHTML(person.displayName)}</p>
+                <p class="text-[11px] text-slate-400 truncate">@${escapeHTML(person.username)}</p>
+              </div>
+            </div>
+            ${actionHTML}
+          `;
+
+          const addBtn = card.querySelector('.add-friend-btn');
+          if (addBtn) addBtn.addEventListener('click', () => sendFriendRequest(person));
+          const msgBtn = card.querySelector('.msg-friend-btn');
+          if (msgBtn) msgBtn.addEventListener('click', () => openChatWithFriend(person));
+
+          peopleListEl.appendChild(card);
+        });
+      }
+
+      renderPeopleList('');
+      searchWrapper.querySelector('#discover-search-input').addEventListener('input', (e) => {
+        renderPeopleList(e.target.value);
+      });
+    }
+
+    async function sendFriendRequest(targetUser) {
+      if (!currentUser || !currentProfile) return;
+      const id = `${currentUser.uid}_${targetUser.uid}`;
+      const payload = {
+        fromUid: currentUser.uid,
+        fromName: currentProfile.displayName,
+        fromUsername: currentProfile.username,
+        toUid: targetUser.uid,
+        status: 'pending',
+        createdAt: Date.now(),
+      };
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        store.friendships[id] = payload;
+        saveLocalStore(store);
+        syncFromLocalStore(false);
+        showToast(`Friend request sent to ${targetUser.displayName}!`, 'success');
+        return;
+      }
+
+      try {
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'friendships', id), payload);
+        showToast(`Friend request sent to ${targetUser.displayName}!`, 'success');
+      } catch (err) {
+        showToast('Could not send friend request.', 'error');
+      }
+    }
+
+    async function respondToFriendRequest(friendshipId, accept) {
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        if (accept && store.friendships[friendshipId]) {
+          store.friendships[friendshipId].status = 'accepted';
+        } else {
+          delete store.friendships[friendshipId];
+        }
+        saveLocalStore(store);
+        syncFromLocalStore(false);
+        showToast(accept ? 'Friend request accepted!' : 'Friend request declined', accept ? 'success' : 'info');
+        return;
+      }
+
+      try {
+        const fRef = doc(db, 'artifacts', appId, 'public', 'data', 'friendships', friendshipId);
+        if (accept) {
+          await updateDoc(fRef, { status: 'accepted' });
+          showToast('Friend request accepted!', 'success');
+        } else {
+          await deleteDoc(fRef);
+          showToast('Friend request declined');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. PROFILE EDIT MODAL
+    // -----------------------------------------------------------------------
+    document.getElementById('open-profile-btn').addEventListener('click', () => {
+      if (!currentProfile) return;
+      selectedEditAvatar = currentProfile.avatarId || 'indigo';
+      document.getElementById('edit-display-name').value = currentProfile.displayName || '';
+      document.getElementById('edit-username').value = currentProfile.username || '';
+      document.getElementById('edit-status-msg').value = currentProfile.statusMsg || '';
+      document.getElementById('profile-user-id-display').textContent = currentUser?.uid || '';
+      renderAvatarPicker('edit-avatar-picker', selectedEditAvatar, (id) => {
+        selectedEditAvatar = id;
+      });
+      document.getElementById('profile-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-profile-modal').addEventListener('click', () => {
+      document.getElementById('profile-modal').classList.add('hidden');
+    });
+    document.getElementById('cancel-profile-modal').addEventListener('click', () => {
+      document.getElementById('profile-modal').classList.add('hidden');
+    });
+
+    document.getElementById('profile-edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const newName = document.getElementById('edit-display-name').value.trim();
+      const newUsername = document.getElementById('edit-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+      const newStatus = document.getElementById('edit-status-msg').value.trim();
+      if (!newName || !newUsername) return;
+
+      currentProfile = await ensureUserProfile(currentUser, {
+        displayName: newName,
+        username: newUsername,
+        statusMsg: newStatus,
+        avatarId: selectedEditAvatar,
+      });
+      updateHeaderProfileUI();
+      if (!useCloudFirebase) syncFromLocalStore(false);
+      document.getElementById('profile-modal').classList.add('hidden');
+      showToast('Profile updated!', 'success');
+    });
+
+    // -----------------------------------------------------------------------
+    // 9. REAL-TIME CHAT & DEMO BOT CONVERSATION ENGINE
+    // -----------------------------------------------------------------------
+    function updateBotChatBanner() {
+      const banner = document.getElementById('bot-controller-banner');
+      const desc = document.getElementById('bot-banner-desc');
+      const toggleBtn = document.getElementById('toggle-bot-send-mode-btn');
+      const input = document.getElementById('message-input');
+      if (!banner) return;
+
+      if (activeChatPartner?.isOfficialBot && isBotController()) {
+        banner.classList.remove('hidden');
+        const userCount = Math.max(allPublicUsers.length, 1);
+        if (botSendAsBotMode) {
+          desc.textContent = `Sending as ${botSettings.displayName} to all ${userCount} user${userCount === 1 ? '' : 's'}`;
+          toggleBtn.textContent = 'Send as Me';
+          if (input) input.placeholder = `Broadcast an update as ${botSettings.displayName}...`;
+        } else {
+          desc.textContent = 'Sending personal message in channel';
+          toggleBtn.textContent = `Send as ${botSettings.displayName}`;
+          if (input) input.placeholder = 'Write a message...';
+        }
+      } else {
+        banner.classList.add('hidden');
+        if (input) input.placeholder = 'Write a message...';
+      }
+    }
+
+    function openChatWithFriend(friend) {
+      activeChatPartner = friend;
+      renderSidebar();
+      updateBotChatBanner();
+
+      // Responsive mobile pane toggle
+      document.getElementById('sidebar-panel').classList.add('hidden', 'md:flex');
+      document.getElementById('chat-panel').classList.remove('hidden');
+      document.getElementById('chat-panel').classList.add('flex');
+
+      document.getElementById('empty-chat-state').classList.add('hidden');
+      document.getElementById('active-chat-container').classList.remove('hidden');
+
+      // Update Header
+      document.getElementById('chat-header-avatar').innerHTML = renderAvatarHTML(friend.avatarId, friend.online);
+      document.getElementById('chat-header-name').textContent = friend.displayName;
+      document.getElementById('chat-header-status').textContent = friend.online
+        ? `Online • ${friend.statusMsg || '@' + friend.username}`
+        : `@${friend.username}`;
+
+      const badge = document.getElementById('chat-header-badge');
+      if (friend.isOfficialBot) {
+        badge.textContent = 'Official Updates Bot';
+        badge.classList.remove('hidden');
+      } else if (friend.isBot) {
+        badge.textContent = 'AI Friend';
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      // Unsubscribe previous room listener
+      if (unsubMessages) {
+        unsubMessages();
+        unsubMessages = null;
+      }
+
+      if (friend.isOfficialBot) {
+        renderMessages(getPulseBotMessages());
+      } else if (friend.isBot) {
+        renderMessages(demoBotMessages[friend.uid] || []);
+      } else if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const roomId = getChatRoomId(currentUser.uid, friend.uid);
+        activeRoomMessages = store.messages[roomId] || [];
+        renderMessages(activeRoomMessages);
+      } else {
+        const roomId = getChatRoomId(currentUser.uid, friend.uid);
+        const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId, 'messages');
+        unsubMessages = onSnapshot(msgsCol, (snapshot) => {
+          const msgs = [];
+          snapshot.forEach((docSnap) => {
+            msgs.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          msgs.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          activeRoomMessages = msgs;
+          renderMessages(msgs);
+        });
+      }
+    }
+
+    document.getElementById('mobile-back-btn').addEventListener('click', () => {
+      document.getElementById('sidebar-panel').classList.remove('hidden');
+      document.getElementById('chat-panel').classList.add('hidden');
+      document.getElementById('chat-panel').classList.remove('flex');
+    });
+
+    function renderMessages(messages) {
+      const feed = document.getElementById('messages-feed');
+      if (!feed) return;
+      feed.innerHTML = '';
+
+      messages.forEach((msg) => {
+        const isMe = msg.senderId === currentUser.uid;
+        const isBotBroadcast = Boolean(msg.isBroadcast || msg.senderId === OFFICIAL_BOT_UID);
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'} group`;
+
+        const tagPillHTML = msg.tag
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 mb-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">${escapeHTML(msg.tag)}</span>`
+          : '';
+
+        let mediaContent = '';
+        if (msg.type === 'gif' && msg.mediaUrl) {
+          mediaContent = `
+            <div class="overflow-hidden rounded-2xl max-w-[240px] sm:max-w-[280px] border border-black/10 dark:border-white/10">
+              <img src="${escapeHTML(msg.mediaUrl)}" onerror="this.onerror=null;this.src='https://placehold.co/280x180/4f46e5/ffffff?text=Animated+GIF';" alt="GIF" loading="lazy" class="w-full h-auto block" />
+            </div>
+          `;
+        } else if (msg.type === 'image' && msg.mediaUrl) {
+          mediaContent = `
+            <button type="button" class="open-lightbox-trigger overflow-hidden rounded-2xl max-w-[240px] sm:max-w-[280px] border border-black/10 dark:border-white/10 block cursor-zoom-in">
+              <img src="${msg.mediaUrl}" onerror="this.onerror=null;this.src='https://placehold.co/280x180/1e293b/ffffff?text=Shared+Picture';" alt="Shared picture" class="w-full h-auto block hover:scale-[1.02] transition" />
+            </button>
+          `;
+        } else {
+          mediaContent = `
+            <div class="px-4 py-2.5 rounded-2xl text-sm leading-relaxed break-words max-w-xs sm:max-w-md shadow-sm ${
+              isMe
+                ? 'bg-indigo-600 text-white rounded-br-sm'
+                : isBotBroadcast
+                ? 'bg-gradient-to-br from-amber-50 to-orange-50 dark:from-slate-800 dark:to-slate-800/90 text-slate-900 dark:text-slate-100 border border-amber-300/80 dark:border-amber-500/40 rounded-bl-sm'
+                : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200/70 dark:border-slate-700 rounded-bl-sm'
+            }">
+              ${escapeHTML(msg.text)}
+            </div>
+          `;
+        }
+
+        const reactionsHTML = (msg.reactions || []).length
+          ? `<div class="flex items-center gap-1 mt-1">${msg.reactions
+              .map((r) => `<span class="px-1.5 py-0.5 rounded-full text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">${r}</span>`)
+              .join('')}</div>`
+          : '';
+
+        const footerLabel = isBotBroadcast
+          ? `📢 ${escapeHTML(botSettings.displayName)} • ${formatTime(msg.timestamp)}`
+          : formatTime(msg.timestamp);
+
+        wrapper.innerHTML = `
+          ${tagPillHTML}
+          <div class="relative flex items-end gap-2 max-w-full">
+            ${mediaContent}
+            <button type="button" title="Add Heart Reaction" class="react-heart-btn opacity-0 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs shadow-sm hover:scale-110 transition">
+              ❤️
+            </button>
+          </div>
+          ${reactionsHTML}
+          <span class="text-[10px] text-slate-400 mt-1 px-1">${footerLabel}</span>
+        `;
+
+        wrapper.querySelector('.react-heart-btn').addEventListener('click', () => toggleHeartReaction(msg));
+        const lightboxTrigger = wrapper.querySelector('.open-lightbox-trigger');
+        if (lightboxTrigger) {
+          lightboxTrigger.addEventListener('click', () => {
+            document.getElementById('lightbox-img').src = msg.mediaUrl;
+            document.getElementById('lightbox-modal').classList.remove('hidden');
+          });
+        }
+
+        feed.appendChild(wrapper);
+      });
+
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function toggleHeartReaction(msg) {
+      if (!activeChatPartner || !currentUser) return;
+      const currentReactions = Array.isArray(msg.reactions) ? [...msg.reactions] : [];
+      const hasHeart = currentReactions.includes('❤️');
+      const updated = hasHeart ? currentReactions.filter((r) => r !== '❤️') : [...currentReactions, '❤️'];
+
+      if (activeChatPartner.isOfficialBot) {
+        if (msg.isBroadcast || msg.senderId === OFFICIAL_BOT_UID) {
+          if (!useCloudFirebase) {
+            const store = loadLocalStore();
+            const target = (store.botBroadcasts || []).find((b) => b.id === msg.id);
+            if (target) target.reactions = updated;
+            saveLocalStore(store);
+            syncFromLocalStore(false);
+          } else if (msg.id !== 'welcome_pulsebot') {
+            const bRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_broadcasts', msg.id);
+            await updateDoc(bRef, { reactions: updated }).catch(() => {});
+          }
+        } else {
+          msg.reactions = updated;
+          persistBotChat(OFFICIAL_BOT_UID);
+          renderMessages(getPulseBotMessages());
+        }
+      } else if (activeChatPartner.isBot) {
+        msg.reactions = updated;
+        persistBotChat(activeChatPartner.uid);
+        renderMessages(demoBotMessages[activeChatPartner.uid]);
+      } else if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const roomId = getChatRoomId(currentUser.uid, activeChatPartner.uid);
+        const list = store.messages[roomId] || [];
+        const target = list.find((m) => m.id === msg.id);
+        if (target) target.reactions = updated;
+        saveLocalStore(store);
+        renderMessages(list);
+      } else {
+        const roomId = getChatRoomId(currentUser.uid, activeChatPartner.uid);
+        const mRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId, 'messages', msg.id);
+        await updateDoc(mRef, { reactions: updated }).catch(() => {});
+      }
+    }
+
+    function persistBotChat(botUid) {
+      if (useCloudFirebase || !currentUser) return;
+      const store = loadLocalStore();
+      store.botChats[`${currentUser.uid}_${botUid}`] = demoBotMessages[botUid] || [];
+      saveLocalStore(store);
+    }
+
+    function triggerDemoBotReply(bot, userMsgType, userText) {
+      const typingEl = document.getElementById('typing-indicator');
+      const typingText = document.getElementById('typing-indicator-text');
+      if (typingEl && typingText) {
+        typingText.textContent = `${bot.displayName} is typing...`;
+        typingEl.classList.remove('hidden');
+      }
+
+      setTimeout(() => {
+        if (typingEl) typingEl.classList.add('hidden');
+        const sendGif = userMsgType === 'gif' || Math.random() < 0.25;
+        let replyMsg;
+        if (sendGif && bot.gifs?.length) {
+          const gifUrl = bot.gifs[Math.floor(Math.random() * bot.gifs.length)];
+          replyMsg = {
+            id: `bot_r_${Date.now()}`,
+            senderId: bot.uid,
+            type: 'gif',
+            mediaUrl: gifUrl,
+            timestamp: Date.now(),
+            reactions: [],
+          };
+        } else {
+          const textReply =
+            userMsgType === 'image'
+              ? 'Whoa, awesome picture! Thanks for sharing 📸'
+              : bot.replies[Math.floor(Math.random() * bot.replies.length)];
+          replyMsg = {
+            id: `bot_r_${Date.now()}`,
+            senderId: bot.uid,
+            type: 'text',
+            text: textReply,
+            timestamp: Date.now(),
+            reactions: [],
+          };
+        }
+
+        if (!demoBotMessages[bot.uid]) demoBotMessages[bot.uid] = [];
+        demoBotMessages[bot.uid].push(replyMsg);
+        persistBotChat(bot.uid);
+        if (activeChatPartner?.uid === bot.uid) {
+          renderMessages(demoBotMessages[bot.uid]);
+        }
+        renderSidebar();
+      }, 950);
+    }
+
+    async function sendChatMessage({ type = 'text', text = '', mediaUrl = '' }) {
+      if (!activeChatPartner || !currentUser) return;
+
+      // If chatting with PulseBot while controlling it in broadcast mode, send to ALL users
+      if (activeChatPartner.isOfficialBot && isBotController() && botSendAsBotMode) {
+        await sendBroadcastUpdate({
+          tag: '✨ App Update',
+          type,
+          text,
+          mediaUrl,
+        });
+        return;
+      }
+
+      const newMsg = {
+        senderId: currentUser.uid,
+        senderName: currentProfile?.displayName || 'User',
+        type,
+        text,
+        mediaUrl,
+        timestamp: Date.now(),
+        reactions: [],
+      };
+
+      if (activeChatPartner.isOfficialBot) {
+        demoBotMessages[OFFICIAL_BOT_UID].push({ id: `m_${Date.now()}`, ...newMsg });
+        persistBotChat(OFFICIAL_BOT_UID);
+        renderMessages(getPulseBotMessages());
+        renderSidebar();
+      } else if (activeChatPartner.isBot) {
+        const bot = activeChatPartner;
+        demoBotMessages[bot.uid].push({ id: `m_${Date.now()}`, ...newMsg });
+        persistBotChat(bot.uid);
+        renderMessages(demoBotMessages[bot.uid]);
+        renderSidebar();
+        triggerDemoBotReply(bot, type, text);
+      } else if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const roomId = getChatRoomId(currentUser.uid, activeChatPartner.uid);
+        if (!store.messages[roomId]) store.messages[roomId] = [];
+        store.messages[roomId].push({ id: `m_${Date.now()}`, ...newMsg });
+        saveLocalStore(store);
+        activeRoomMessages = store.messages[roomId];
+        renderMessages(activeRoomMessages);
+      } else {
+        const roomId = getChatRoomId(currentUser.uid, activeChatPartner.uid);
+        const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms', roomId, 'messages');
+        await addDoc(msgsCol, newMsg);
+      }
+    }
+
+    document.getElementById('message-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await sendChatMessage({ type: 'text', text });
+    });
+
+    // -----------------------------------------------------------------------
+    // 10. GIF PICKER POPOVER
+    // -----------------------------------------------------------------------
+    function renderGifPicker() {
+      const catBar = document.getElementById('gif-categories');
+      const grid = document.getElementById('gif-grid');
+      const searchVal = document.getElementById('gif-search-input').value.trim().toLowerCase();
+      if (!catBar || !grid) return;
+
+      const categories = ['All', 'Hype', 'Laugh', 'Vibes', 'Wow', 'Love'];
+      catBar.innerHTML = '';
+      categories.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2.5 py-1 rounded-xl text-[11px] font-semibold flex-shrink-0 transition ${
+          activeGifCategory === cat
+            ? 'bg-indigo-600 text-white'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }`;
+        btn.textContent = cat;
+        btn.addEventListener('click', () => {
+          activeGifCategory = cat;
+          renderGifPicker();
+        });
+        catBar.appendChild(btn);
+      });
+
+      const filtered = CURATED_GIFS.filter((g) => {
+        const matchCat = activeGifCategory === 'All' || g.category === activeGifCategory;
+        const matchQuery = !searchVal || g.title.toLowerCase().includes(searchVal) || g.category.toLowerCase().includes(searchVal);
+        return matchCat && matchQuery;
+      });
+
+      grid.innerHTML = '';
+      filtered.forEach((gif) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'group relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 aspect-video';
+        item.innerHTML = `
+          <img src="${gif.url}" onerror="this.onerror=null;this.src='https://placehold.co/240x135/4f46e5/ffffff?text=${encodeURIComponent(gif.title)}';" alt="${escapeHTML(gif.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition" />
+          <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[10px] font-semibold">${escapeHTML(gif.title)}</span>
+        `;
+        item.addEventListener('click', async () => {
+          document.getElementById('gif-popover').classList.add('hidden');
+          await sendChatMessage({ type: 'gif', mediaUrl: gif.url });
+        });
+        grid.appendChild(item);
+      });
+    }
+
+    document.getElementById('gif-picker-btn').addEventListener('click', () => {
+      const pop = document.getElementById('gif-popover');
+      pop.classList.toggle('hidden');
+      if (!pop.classList.contains('hidden')) renderGifPicker();
+    });
+    document.getElementById('close-gif-btn').addEventListener('click', () => {
+      document.getElementById('gif-popover').classList.add('hidden');
+    });
+    document.getElementById('gif-search-input').addEventListener('input', renderGifPicker);
+
+    // -----------------------------------------------------------------------
+    // 11. PICTURE UPLOAD & LIGHTBOX
+    // -----------------------------------------------------------------------
+    document.getElementById('image-upload-btn').addEventListener('click', () => {
+      document.getElementById('image-upload-input').click();
+    });
+
+    document.getElementById('image-upload-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const maxDim = 900;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedUrl = canvas.toDataURL('image/jpeg', 0.82);
+          await sendChatMessage({ type: 'image', mediaUrl: compressedUrl });
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('close-lightbox-btn').addEventListener('click', () => {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    });
+    document.getElementById('lightbox-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'lightbox-modal') {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 12. PULSEBOT UPDATE CONTROLLER LOGIC
+    // -----------------------------------------------------------------------
+    async function sendBroadcastUpdate({ tag = '✨ New Update', type = 'text', text = '', mediaUrl = '' }) {
+      if (!currentUser || !isBotController()) {
+        showToast('Claim bot control first to send updates.', 'error');
+        return;
+      }
+      const totalUsers = Math.max(allPublicUsers.length, 1);
+      const broadcastPayload = {
+        senderId: OFFICIAL_BOT_UID,
+        authorUid: currentUser.uid,
+        authorName: currentProfile?.displayName || 'Admin',
+        tag,
+        type,
+        text,
+        mediaUrl,
+        isBroadcast: true,
+        recipientCount: totalUsers,
+        timestamp: Date.now(),
+        reactions: [],
+      };
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        const item = { id: `bc_${Date.now()}`, ...broadcastPayload };
+        if (!store.botBroadcasts) store.botBroadcasts = [];
+        store.botBroadcasts.push(item);
+        saveLocalStore(store);
+        syncFromLocalStore(false);
+        renderBotHistoryList();
+        showToast(`📢 Sent update via ${botSettings.displayName} to all ${totalUsers} user${totalUsers === 1 ? '' : 's'}!`, 'success');
+        return;
+      }
+
+      try {
+        const broadcastsCol = collection(db, 'artifacts', appId, 'public', 'data', 'bot_broadcasts');
+        await addDoc(broadcastsCol, broadcastPayload);
+        showToast(`📢 Sent update via ${botSettings.displayName} to all ${totalUsers} user${totalUsers === 1 ? '' : 's'}!`, 'success');
+      } catch (err) {
+        console.error('Broadcast error:', err);
+        showToast('Could not send broadcast update.', 'error');
+      }
+    }
+
+    async function deleteBroadcastUpdate(broadcastId) {
+      if (!isBotController()) return;
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        store.botBroadcasts = (store.botBroadcasts || []).filter((b) => b.id !== broadcastId);
+        saveLocalStore(store);
+        syncFromLocalStore(false);
+        renderBotHistoryList();
+        showToast('Update removed');
+        return;
+      }
+      try {
+        const bRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_broadcasts', broadcastId);
+        await deleteDoc(bRef);
+        showToast('Update removed');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderBotHistoryList() {
+      const list = document.getElementById('bot-broadcast-history-list');
+      const countEl = document.getElementById('bot-history-count');
+      if (!list || !countEl) return;
+
+      countEl.textContent = `${botBroadcasts.length} update${botBroadcasts.length === 1 ? '' : 's'}`;
+      if (botBroadcasts.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">No updates broadcasted yet.</p>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      [...botBroadcasts].reverse().forEach((bc) => {
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 flex items-start justify-between gap-2';
+        const preview = bc.type === 'gif' ? '[GIF Update]' : bc.type === 'image' ? '[Photo Update]' : bc.text;
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold text-amber-600 dark:text-amber-400">${escapeHTML(bc.tag || '✨ Update')}</span>
+              <span class="text-[10px] text-slate-400">• ${formatTime(bc.timestamp)}</span>
+            </div>
+            <p class="text-xs text-slate-700 dark:text-slate-200 truncate mt-0.5">${escapeHTML(preview)}</p>
+          </div>
+          ${
+            isBotController()
+              ? `<button type="button" title="Delete Update" class="del-bc-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"><i class="fa-solid fa-trash-can text-xs"></i></button>`
+              : ''
+          }
+        `;
+        const delBtn = row.querySelector('.del-bc-btn');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => deleteBroadcastUpdate(bc.id));
+        }
+        list.appendChild(row);
+      });
+    }
+
+    function openBotControlModal() {
+      const modal = document.getElementById('bot-control-modal');
+      if (!modal) return;
+      const totalUsers = Math.max(allPublicUsers.length, 1);
+      document.getElementById('bot-reach-subtitle').textContent = `Reaches all ${totalUsers} registered user${totalUsers === 1 ? '' : 's'} instantly`;
+
+      const ownerStatusText = document.getElementById('bot-owner-status-text');
+      const claimBtn = document.getElementById('claim-bot-control-btn');
+      const sendBtn = document.getElementById('send-bot-broadcast-btn');
+      const saveBotBtn = document.getElementById('save-bot-identity-btn');
+
+      if (isBotController()) {
+        ownerStatusText.textContent = `Controlled by you (@${currentProfile?.username})`;
+        claimBtn.textContent = 'Active Controller';
+        claimBtn.disabled = true;
+        claimBtn.classList.add('opacity-70');
+        sendBtn.disabled = false;
+        saveBotBtn.disabled = false;
+      } else {
+        ownerStatusText.textContent = botSettings.ownerName
+          ? `Currently managed by ${botSettings.ownerName}`
+          : 'Unclaimed — claim control for your account';
+        claimBtn.textContent = 'Take Control';
+        claimBtn.disabled = false;
+        claimBtn.classList.remove('opacity-70');
+        sendBtn.disabled = true;
+        saveBotBtn.disabled = true;
+      }
+
+      document.getElementById('bot-setting-name').value = botSettings.displayName || 'PulseBot';
+      document.getElementById('bot-setting-handle').value = botSettings.username || 'pulsebot';
+      document.getElementById('bot-setting-status').value = botSettings.statusMsg || '';
+      renderBotHistoryList();
+      modal.classList.remove('hidden');
+    }
+
+    document.getElementById('open-bot-control-btn').addEventListener('click', openBotControlModal);
+    document.getElementById('banner-open-console-btn').addEventListener('click', openBotControlModal);
+    document.getElementById('close-bot-control-modal').addEventListener('click', () => {
+      document.getElementById('bot-control-modal').classList.add('hidden');
+    });
+
+    document.getElementById('toggle-bot-send-mode-btn').addEventListener('click', () => {
+      botSendAsBotMode = !botSendAsBotMode;
+      updateBotChatBanner();
+    });
+
+    document.getElementById('open-bot-chat-direct-btn').addEventListener('click', () => {
+      document.getElementById('bot-control-modal').classList.add('hidden');
+      botSendAsBotMode = true;
+      openChatWithFriend(getOfficialBotFriend());
+    });
+
+    document.getElementById('claim-bot-control-btn').addEventListener('click', async () => {
+      if (!currentUser || !currentProfile) return;
+      botSettings.ownerUid = currentUser.uid;
+      botSettings.ownerName = currentProfile.displayName;
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        store.botSettings = botSettings;
+        saveLocalStore(store);
+      } else {
+        const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_settings', 'pulsebot');
+        await setDoc(settingsRef, botSettings, { merge: true }).catch(() => {});
+      }
+      updateBotControllerIndicator();
+      openBotControlModal();
+      showToast(`You now control ${botSettings.displayName}!`, 'success');
+    });
+
+    document.getElementById('save-bot-identity-btn').addEventListener('click', async () => {
+      if (!isBotController()) return;
+      const newName = document.getElementById('bot-setting-name').value.trim() || 'PulseBot';
+      const newHandle = document.getElementById('bot-setting-handle').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'pulsebot';
+      const newStatus = document.getElementById('bot-setting-status').value.trim() || 'Official App Updates & Announcements';
+
+      botSettings.displayName = newName;
+      botSettings.username = newHandle;
+      botSettings.statusMsg = newStatus;
+
+      if (!useCloudFirebase) {
+        const store = loadLocalStore();
+        store.botSettings = botSettings;
+        saveLocalStore(store);
+        syncFromLocalStore(false);
+      } else {
+        const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'bot_settings', 'pulsebot');
+        await setDoc(settingsRef, botSettings, { merge: true }).catch(() => {});
+      }
+      updateBotChatBanner();
+      renderSidebar();
+      showToast('PulseBot identity updated!', 'success');
+    });
+
+    document.getElementById('bot-broadcast-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('bot-broadcast-input');
+      const tag = document.getElementById('bot-update-tag').value;
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = '';
+      await sendBroadcastUpdate({ tag, type: 'text', text });
+      document.getElementById('bot-control-modal').classList.add('hidden');
+      openChatWithFriend(getOfficialBotFriend());
+    });
+
+    // -----------------------------------------------------------------------
+    // 13. VOICE & VIDEO CALLING MODAL (WEBCAM + MIC + GRACEFUL FALLBACK)
+    // -----------------------------------------------------------------------
+    document.getElementById('start-voice-call-btn').addEventListener('click', () => startCall('voice'));
+    document.getElementById('start-video-call-btn').addEventListener('click', () => startCall('video'));
+
+    async function startCall(mode = 'video') {
+      if (!activeChatPartner) return;
+      isMicMuted = false;
+      isCamOff = mode === 'voice';
+      callSeconds = 0;
+
+      const modal = document.getElementById('call-modal');
+      modal.classList.remove('hidden');
+
+      document.getElementById('call-partner-name').textContent = activeChatPartner.displayName;
+      document.getElementById('call-partner-avatar').innerHTML = renderAvatarHTML(activeChatPartner.avatarId, false);
+      document.getElementById('call-status-timer').textContent = 'Ringing...';
+      document.getElementById('call-ring-aura').classList.remove('hidden');
+
+      document.getElementById('call-type-badge').innerHTML =
+        mode === 'video'
+          ? '<i class="fa-solid fa-video"></i> Video Call'
+          : '<i class="fa-solid fa-phone"></i> Voice Call';
+
+      updateCallControlIcons();
+
+      const localWrapper = document.getElementById('local-video-wrapper');
+      const localVideo = document.getElementById('local-video-preview');
+      const localFallback = document.getElementById('local-video-fallback');
+
+      if (mode === 'video') {
+        localWrapper.classList.remove('hidden');
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            localMediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            localVideo.srcObject = localMediaStream;
+            localVideo.classList.remove('hidden');
+            localFallback.classList.add('hidden');
+          } else {
+            throw new Error('MediaDevices unavailable');
+          }
+        } catch (err) {
+          localVideo.classList.add('hidden');
+          localFallback.classList.remove('hidden');
+        }
+      } else {
+        localWrapper.classList.add('hidden');
+      }
+
+      clearInterval(callTimerInterval);
+      setTimeout(() => {
+        if (modal.classList.contains('hidden')) return;
+        document.getElementById('call-ring-aura').classList.add('hidden');
+        callTimerInterval = setInterval(() => {
+          callSeconds++;
+          const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+          const secs = String(callSeconds % 60).padStart(2, '0');
+          document.getElementById('call-status-timer').textContent = `Connected • ${mins}:${secs}`;
+        }, 1000);
+      }, 1800);
+    }
+
+    function updateCallControlIcons() {
+      const micIcon = document.getElementById('mic-icon');
+      const micBtn = document.getElementById('toggle-mic-btn');
+      micIcon.className = isMicMuted ? 'fa-solid fa-microphone-slash text-lg text-rose-400' : 'fa-solid fa-microphone text-lg';
+      micBtn.classList.toggle('bg-rose-950', isMicMuted);
+
+      const camIcon = document.getElementById('cam-icon');
+      const camBtn = document.getElementById('toggle-cam-btn');
+      camIcon.className = isCamOff ? 'fa-solid fa-video-slash text-lg text-rose-400' : 'fa-solid fa-video text-lg';
+      camBtn.classList.toggle('bg-rose-950', isCamOff);
+    }
+
+    document.getElementById('toggle-mic-btn').addEventListener('click', () => {
+      isMicMuted = !isMicMuted;
+      if (localMediaStream) {
+        localMediaStream.getAudioTracks().forEach((t) => (t.enabled = !isMicMuted));
+      }
+      updateCallControlIcons();
+    });
+
+    document.getElementById('toggle-cam-btn').addEventListener('click', () => {
+      isCamOff = !isCamOff;
+      const localWrapper = document.getElementById('local-video-wrapper');
+      const localVideo = document.getElementById('local-video-preview');
+      const localFallback = document.getElementById('local-video-fallback');
+
+      if (localMediaStream) {
+        localMediaStream.getVideoTracks().forEach((t) => (t.enabled = !isCamOff));
+      }
+      if (isCamOff) {
+        localVideo.classList.add('hidden');
+        localFallback.classList.remove('hidden');
+      } else {
+        localWrapper.classList.remove('hidden');
+        if (localMediaStream) {
+          localVideo.classList.remove('hidden');
+          localFallback.classList.add('hidden');
+        }
+      }
+      updateCallControlIcons();
+    });
+
+    document.getElementById('end-call-btn').addEventListener('click', () => {
+      clearInterval(callTimerInterval);
+      if (localMediaStream) {
+        localMediaStream.getTracks().forEach((track) => track.stop());
+        localMediaStream = null;
+      }
+      document.getElementById('call-modal').classList.add('hidden');
+      showToast('Call ended');
+    });
+  </script>
+</body>
+</html>
